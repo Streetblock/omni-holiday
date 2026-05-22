@@ -185,6 +185,56 @@ class HolidayCalendar {
         return { dot: 'bg-gray-400', text: 'text-gray-700' };
     }
 
+    getListBadgeMeta(h) {
+        const category = h.category || '';
+        const scope = h.scope || '';
+        const catholicKeys = ['heilige_drei_koenige', 'fronleichnam', 'mariae_himmelfahrt', 'allerheiligen'];
+        const protestantKeys = ['reformationstag', 'buss_und_bettag', 'totensonntag'];
+
+        let badgeText = h.scope || h.category || 'Feiertag';
+        if (h.isLegal) badgeText = h.scope || 'Gesetzlich';
+        if (!h.isLegal) {
+            if (category.includes('Kulturell') || category.includes('Lokal')) badgeText = 'Kulturell';
+            else if (category.includes('Orthodox')) badgeText = 'Orthodox';
+            else if (category.includes('Jüdisch')) badgeText = 'Jüdisch';
+            else if (category.includes('Islamisch')) badgeText = 'Islamisch';
+            else if (category.includes('Iranisch')) badgeText = 'Iranisch';
+            else if (category.includes('Christlich') && catholicKeys.includes(h.key)) badgeText = 'Katholisch';
+            else if (category.includes('Christlich') && protestantKeys.includes(h.key)) badgeText = 'Evangelisch';
+            else if (category.includes('Christlich')) badgeText = 'Christlich';
+        }
+
+        let typeClass = 'bg-gray-100 text-gray-600';
+        let borderClass = 'border-transparent';
+        let iconColor = 'bg-gray-50 text-gray-500 border-gray-200';
+
+        if (h.isLegal || scope.includes('Bundesweit')) {
+            borderClass = 'border-indigo-500';
+            typeClass = 'bg-indigo-100/70 text-indigo-700 font-medium';
+            iconColor = 'bg-indigo-50 text-indigo-600 border-indigo-100';
+        } else if (category.includes('Jüdisch')) {
+            typeClass = 'bg-purple-100/70 text-purple-700';
+            iconColor = 'bg-purple-50 text-purple-600 border-purple-100';
+        } else if (category.includes('Islamisch')) {
+            typeClass = 'bg-emerald-100/70 text-emerald-700';
+            iconColor = 'bg-emerald-50 text-emerald-600 border-emerald-100';
+        } else if (category.includes('Iranisch')) {
+            typeClass = 'bg-amber-100/70 text-amber-700';
+            iconColor = 'bg-amber-50 text-amber-600 border-amber-100';
+        } else if (category.includes('Orthodox')) {
+            typeClass = 'bg-cyan-100/70 text-cyan-700';
+            iconColor = 'bg-cyan-50 text-cyan-600 border-cyan-100';
+        } else if (category.includes('Christlich')) {
+            typeClass = 'bg-blue-100/70 text-blue-700';
+            iconColor = 'bg-blue-50 text-blue-600 border-blue-100';
+        } else if (category.includes('Kulturell') || category.includes('Lokal')) {
+            typeClass = 'bg-pink-100/70 text-pink-700';
+            iconColor = 'bg-pink-50 text-pink-600 border-pink-100';
+        }
+
+        return { badgeText, typeClass, borderClass, iconColor };
+    }
+
     renderNextHoliday(holidays, selectedYear) {
         const now = new Date();
         const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -300,20 +350,39 @@ class HolidayCalendar {
     }
 
     renderList(holidays) {
+        const dayNames = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+        const monthShort = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+
         this.listContainer.innerHTML = holidays.map((h) => {
-            const tone = this.getHolidayTone(h);
+            const { badgeText, typeClass, borderClass, iconColor } = this.getListBadgeMeta(h);
+            const day = h.date.getUTCDate();
+            const dayName = dayNames[h.date.getUTCDay()];
+            const monthLabel = monthShort[h.date.getUTCMonth()].toUpperCase();
+            const footnote = h.footnote ? ` <span class="text-indigo-600 font-bold tracking-widest">${h.footnote}</span>` : '';
+            const fastingBadge = h.isFasting
+                ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-red-100 text-red-800 ml-2 shadow-sm">FASTEN ${h.fastingLevel === 2 ? '(Klein)' : ''}</span>`
+                : '';
+
             return `
-            <div class="card flex items-start justify-between p-4 fade-in">
-                <div>
-                    <div class="font-semibold ${tone.text} flex items-center gap-2">
-                        <span class="inline-block w-2 h-2 rounded-full ${tone.dot}"></span>
-                        ${h.name}
+            <div class="card flex flex-col sm:flex-row items-start sm:items-center justify-between p-5 border-l-4 ${borderClass} fade-in">
+                <div class="flex items-center w-full">
+                    <div class="flex flex-col items-center justify-center w-14 h-14 rounded-xl mr-5 border flex-shrink-0 ${iconColor}">
+                        <span class="text-xl font-bold">${day}</span>
+                        <span class="text-[10px] uppercase font-bold tracking-wider">${monthLabel}</span>
                     </div>
-                    <div class="text-sm text-gray-500">${h.date.toLocaleDateString('de-DE')} · ${h.scope || h.category || 'Feiertag'}</div>
+                    <div>
+                        <h3 class="font-bold text-gray-800 text-lg leading-tight">${h.name}${footnote} ${fastingBadge}</h3>
+                        <p class="text-sm text-gray-500 mt-1 font-medium">
+                            ${dayName}, ${h.date.toLocaleDateString('de-DE')}
+                            ${h.states ? `<span class="hidden sm:inline mx-1 text-gray-300">|</span> <span class="text-xs text-gray-400 font-normal">${h.states}</span>` : ''}
+                        </p>
+                    </div>
                 </div>
-                ${h.states ? `<div class="text-xs text-gray-400">${h.states}</div>` : ''}
+                <div class="mt-3 sm:mt-0 sm:ml-4 flex-shrink-0 self-end sm:self-center">
+                    <span class="inline-block px-3 py-1 rounded-full text-xs font-medium ${typeClass}">${badgeText}</span>
+                </div>
             </div>
-        `;
+            `;
         }).join('');
     }
 
