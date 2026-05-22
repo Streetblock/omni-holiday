@@ -185,6 +185,29 @@ class HolidayCalendar {
         return { dot: 'bg-gray-400', text: 'text-gray-700' };
     }
 
+    getNextHolidayTheme(items) {
+        // If multiple holidays fall on the same day, keep the strong green summary fallback.
+        if (items.length > 1) {
+            return {
+                border: 'border-emerald-500',
+                heading: 'text-emerald-700'
+            };
+        }
+
+        const tone = this.getHolidayTone(items[0]);
+        const toneMap = {
+            'bg-indigo-500': { border: 'border-indigo-500', heading: 'text-indigo-700' },
+            'bg-purple-500': { border: 'border-purple-500', heading: 'text-purple-700' },
+            'bg-emerald-500': { border: 'border-emerald-500', heading: 'text-emerald-700' },
+            'bg-amber-500': { border: 'border-amber-500', heading: 'text-amber-700' },
+            'bg-cyan-500': { border: 'border-cyan-500', heading: 'text-cyan-700' },
+            'bg-blue-500': { border: 'border-blue-500', heading: 'text-blue-700' },
+            'bg-pink-500': { border: 'border-pink-500', heading: 'text-pink-700' }
+        };
+
+        return toneMap[tone.dot] || { border: 'border-emerald-500', heading: 'text-emerald-700' };
+    }
+
     getListBadgeMeta(h) {
         const category = h.category || '';
         const scope = h.scope || '';
@@ -250,10 +273,11 @@ class HolidayCalendar {
         const msPerDay = 24 * 60 * 60 * 1000;
         const daysUntil = Math.round((next.date - todayUtc) / msPerDay);
         const daysLabel = daysUntil === 0 ? 'heute' : (daysUntil === 1 ? 'in 1 Tag' : `in ${daysUntil} Tagen`);
+        const theme = this.getNextHolidayTheme(sameDay);
 
         this.nextHolidayContainer.innerHTML = `
-            <div class="card p-5 border-l-4 border-emerald-500 fade-in">
-                <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700 mb-2">Nächster Feiertag</p>
+            <div class="card p-5 border-l-4 ${theme.border} fade-in">
+                <p class="text-xs font-semibold uppercase tracking-wide ${theme.heading} mb-2">Nächster Feiertag</p>
                 <h3 class="text-lg font-bold text-gray-900">${next.date.toLocaleDateString('de-DE')} · ${names}</h3>
                 <p class="text-sm text-gray-500 mt-1">${sameDay.length > 1 ? `${sameDay.length} Feiertage am selben Tag` : '1 Feiertag'} · ${daysLabel}</p>
             </div>
