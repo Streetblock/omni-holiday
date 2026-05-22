@@ -175,6 +175,7 @@ class HolidayCalendar {
     getHolidayTone(h) {
         const category = h.category || '';
         const scope = h.scope || '';
+        if (h.name === 'Unges Pengste') return { dot: 'bg-green-800', text: 'text-green-900' };
         if (h.isLegal || scope.includes('Bundesweit')) return { dot: 'bg-indigo-500', text: 'text-indigo-700' };
         if (category.includes('Jüdisch')) return { dot: 'bg-purple-500', text: 'text-purple-700' };
         if (category.includes('Islamisch')) return { dot: 'bg-emerald-500', text: 'text-emerald-700' };
@@ -202,7 +203,8 @@ class HolidayCalendar {
             'bg-amber-500': { border: 'border-amber-500', heading: 'text-amber-700' },
             'bg-cyan-500': { border: 'border-cyan-500', heading: 'text-cyan-700' },
             'bg-blue-500': { border: 'border-blue-500', heading: 'text-blue-700' },
-            'bg-pink-500': { border: 'border-pink-500', heading: 'text-pink-700' }
+            'bg-pink-500': { border: 'border-pink-500', heading: 'text-pink-700' },
+            'bg-green-800': { border: 'border-green-800', heading: 'text-green-900' }
         };
 
         return toneMap[tone.dot] || { border: 'border-emerald-500', heading: 'text-emerald-700' };
@@ -211,13 +213,15 @@ class HolidayCalendar {
     getListBadgeMeta(h) {
         const category = h.category || '';
         const scope = h.scope || '';
+        const isUngesPengste = h.name === 'Unges Pengste';
         const catholicKeys = ['heilige_drei_koenige', 'fronleichnam', 'mariae_himmelfahrt', 'allerheiligen'];
         const protestantKeys = ['reformationstag', 'buss_und_bettag', 'totensonntag'];
 
         let badgeText = h.scope || h.category || 'Feiertag';
         if (h.isLegal) badgeText = h.scope || 'Gesetzlich';
         if (!h.isLegal) {
-            if (category.includes('Kulturell') || category.includes('Lokal')) badgeText = 'Kulturell';
+            if (isUngesPengste) badgeText = 'Lokal (Unges Pengste)';
+            else if (category.includes('Kulturell') || category.includes('Lokal')) badgeText = 'Kulturell';
             else if (category.includes('Orthodox')) badgeText = 'Orthodox';
             else if (category.includes('Jüdisch')) badgeText = 'Jüdisch';
             else if (category.includes('Islamisch')) badgeText = 'Islamisch';
@@ -235,6 +239,10 @@ class HolidayCalendar {
             borderClass = 'border-indigo-500';
             typeClass = 'bg-indigo-100/70 text-indigo-700 font-medium';
             iconColor = 'bg-indigo-50 text-indigo-600 border-indigo-100';
+        } else if (isUngesPengste) {
+            borderClass = 'border-green-800';
+            typeClass = 'bg-green-100 text-green-900 font-medium';
+            iconColor = 'bg-green-50 text-green-900 border-green-200';
         } else if (category.includes('Jüdisch')) {
             typeClass = 'bg-purple-100/70 text-purple-700';
             iconColor = 'bg-purple-50 text-purple-600 border-purple-100';
