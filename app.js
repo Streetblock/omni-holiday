@@ -197,12 +197,15 @@ class HolidayCalendar {
 
         const sameDay = holidays.filter((h) => h.date.toISOString().slice(0, 10) === next.date.toISOString().slice(0, 10));
         const names = sameDay.map((h) => h.name).join(', ');
+        const msPerDay = 24 * 60 * 60 * 1000;
+        const daysUntil = Math.round((next.date - todayUtc) / msPerDay);
+        const daysLabel = daysUntil === 0 ? 'heute' : (daysUntil === 1 ? 'in 1 Tag' : `in ${daysUntil} Tagen`);
 
         this.nextHolidayContainer.innerHTML = `
             <div class="card p-5 border-l-4 border-emerald-500 fade-in">
                 <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700 mb-2">Nächster Feiertag</p>
                 <h3 class="text-lg font-bold text-gray-900">${next.date.toLocaleDateString('de-DE')} · ${names}</h3>
-                <p class="text-sm text-gray-500 mt-1">${sameDay.length > 1 ? `${sameDay.length} Feiertage am selben Tag` : '1 Feiertag'}</p>
+                <p class="text-sm text-gray-500 mt-1">${sameDay.length > 1 ? `${sameDay.length} Feiertage am selben Tag` : '1 Feiertag'} · ${daysLabel}</p>
             </div>
         `;
     }
@@ -239,6 +242,10 @@ class HolidayCalendar {
         const first = new Date(Date.UTC(year, monthIndex, 1));
         const daysInMonth = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
         const firstOffset = (first.getUTCDay() + 6) % 7;
+        const now = new Date();
+        const todayYear = now.getUTCFullYear();
+        const todayMonth = now.getUTCMonth();
+        const todayDay = now.getUTCDate();
 
         let cells = '';
         for (let i = 0; i < firstOffset; i++) {
@@ -248,6 +255,7 @@ class HolidayCalendar {
         for (let day = 1; day <= daysInMonth; day++) {
             const dateKey = new Date(Date.UTC(year, monthIndex, day)).toISOString().slice(0, 10);
             const items = byDay.get(dateKey) || [];
+            const isToday = year === todayYear && monthIndex === todayMonth && day === todayDay;
             const previewItems = items.slice(0, 2).map((h) => {
                 const tone = this.getHolidayTone(h);
                 return `
@@ -259,12 +267,13 @@ class HolidayCalendar {
             }).join('');
             const more = items.length > 2 ? `<div class="text-[10px] text-gray-400">+${items.length - 2} weitere</div>` : '';
             const hasHoliday = items.length > 0;
-            const holidayClass = hasHoliday ? 'border-indigo-200 bg-indigo-50/40 cursor-pointer hover:bg-indigo-50' : 'border-gray-100 bg-white';
+            const holidayClass = hasHoliday ? 'border-indigo-200 bg-indigo-50/50 cursor-pointer hover:bg-indigo-100/60' : 'border-gray-200 bg-white';
+            const todayClass = isToday ? 'ring-2 ring-emerald-500 border-emerald-300 bg-emerald-50/70' : '';
 
             cells += `
-                <button ${hasHoliday ? `data-date="${dateKey}"` : ''} class="min-h-[92px] p-2 rounded-lg border ${holidayClass} overflow-hidden text-left" ${hasHoliday ? '' : 'type="button" disabled'}>
+                <button ${hasHoliday ? `data-date="${dateKey}"` : ''} class="min-h-[96px] p-2.5 rounded-lg border ${holidayClass} ${todayClass} overflow-hidden text-left transition-colors" ${hasHoliday ? '' : 'type="button" disabled'}>
                     <div class="flex items-center justify-between mb-1">
-                        <span class="text-xs font-bold ${hasHoliday ? 'text-indigo-700' : 'text-gray-700'}">${day}</span>
+                        <span class="text-xs font-bold ${isToday ? 'text-emerald-700' : (hasHoliday ? 'text-indigo-700' : 'text-gray-700')}">${day}${isToday ? ' · Heute' : ''}</span>
                         ${hasHoliday ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold">${items.length}</span>` : ''}
                     </div>
                     <div>${previewItems}${more}</div>
@@ -274,8 +283,8 @@ class HolidayCalendar {
 
         this.monthContainer.innerHTML = `
             <div class="card p-4 fade-in">
-                <div class="grid grid-cols-7 gap-1 mb-1">
-                    ${this.weekdayHeaders.map((d) => `<div class="text-center text-[11px] font-semibold text-gray-400 py-1">${d}</div>`).join('')}
+                <div class="grid grid-cols-7 gap-1 mb-2 rounded-lg bg-gray-100 p-1">
+                    ${this.weekdayHeaders.map((d) => `<div class="text-center text-[11px] font-bold text-gray-700 py-1.5 uppercase tracking-wide">${d}</div>`).join('')}
                 </div>
                 <div class="grid grid-cols-7 gap-1">${cells}</div>
             </div>
