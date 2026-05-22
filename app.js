@@ -25,6 +25,9 @@ class HolidayCalendar {
         this.nextHolidayContainer = document.getElementById('next-holiday');
         this.footnotesContainer = document.getElementById('footnotes');
         this.emptyState = document.getElementById('empty-state');
+        this.mobileFilterToggle = document.getElementById('mobile-filter-toggle');
+        this.mobileFilterToggleIcon = document.getElementById('mobile-filter-toggle-icon');
+        this.filterPanel = document.getElementById('filter-panel');
 
         this.viewMonthBtn = document.getElementById('view-month');
         this.viewListBtn = document.getElementById('view-list');
@@ -55,6 +58,7 @@ class HolidayCalendar {
         this.viewMode = 'month';
         this.currentMonthIndex = now.getMonth();
         this.cachedFilteredHolidays = [];
+        this.mobileFiltersOpen = false;
 
         this.init();
     }
@@ -123,6 +127,30 @@ class HolidayCalendar {
         this.dayModal.addEventListener('click', (e) => {
             if (e.target === this.dayModal) this.closeDayModal();
         });
+
+        if (this.mobileFilterToggle) {
+            this.mobileFilterToggle.addEventListener('click', () => {
+                this.mobileFiltersOpen = !this.mobileFiltersOpen;
+                this.updateMobileFilterState();
+            });
+        }
+    }
+
+    updateMobileFilterState() {
+        if (!this.filterPanel || !this.mobileFilterToggle) return;
+        const isDesktop = window.matchMedia('(min-width: 768px)').matches;
+
+        if (isDesktop) {
+            this.filterPanel.classList.remove('hidden');
+            this.mobileFilterToggle.classList.add('hidden');
+            return;
+        }
+
+        this.mobileFilterToggle.classList.remove('hidden');
+        this.filterPanel.classList.toggle('hidden', !this.mobileFiltersOpen);
+        const label = this.mobileFiltersOpen ? 'Filter ausblenden' : 'Filter anzeigen';
+        this.mobileFilterToggle.querySelector('span').textContent = label;
+        if (this.mobileFilterToggleIcon) this.mobileFilterToggleIcon.textContent = this.mobileFiltersOpen ? '−' : '+';
     }
 
     getFilteredHolidays(year) {
@@ -420,8 +448,8 @@ class HolidayCalendar {
 
     renderViewMode() {
         const isMonth = this.viewMode === 'month';
-        this.viewMonthBtn.className = `px-4 py-2 text-sm font-semibold ${isMonth ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600'}`;
-        this.viewListBtn.className = `px-4 py-2 text-sm font-semibold ${!isMonth ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600'}`;
+        this.viewMonthBtn.className = `px-4 py-2 text-sm font-semibold transition-colors ${isMonth ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`;
+        this.viewListBtn.className = `px-4 py-2 text-sm font-semibold transition-colors ${!isMonth ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`;
 
         this.monthNav.classList.toggle('hidden', !isMonth);
         this.monthContainer.classList.toggle('hidden', !isMonth);
@@ -494,6 +522,8 @@ class HolidayCalendar {
     }
 
     render() {
+        this.updateMobileFilterState();
+
         const year = parseInt(this.yearSelect.value, 10);
         const filteredHolidays = this.getFilteredHolidays(year);
         this.cachedFilteredHolidays = filteredHolidays;

@@ -19,7 +19,16 @@
 
     <div class="container mx-auto p-4 md:p-8 max-w-4xl -mt-24">
 
-        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8 mb-8">
+        <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-4 md:p-8 mb-6 md:mb-8">
+
+            <div class="md:hidden mb-3">
+                <button id="mobile-filter-toggle" class="w-full inline-flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-semibold text-gray-700">
+                    <span>Filter anzeigen</span>
+                    <span id="mobile-filter-toggle-icon">+</span>
+                </button>
+            </div>
+
+            <div id="filter-panel" class="hidden md:block">
 
             <div class="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
                 <div class="text-center sm:text-left">
@@ -116,20 +125,21 @@
                     </div>
                 </label>
             </div>
+            </div>
         </div>
 
         <div id="next-holiday" class="mb-6"></div>
 
-        <div class="card p-4 mb-6">
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-                <div class="inline-flex rounded-lg border border-gray-200 overflow-hidden w-fit">
+        <div class="card p-3 md:p-4 mb-4 md:mb-6">
+            <div class="flex flex-col gap-2 md:gap-3">
+                <div class="inline-flex rounded-lg border border-gray-200 overflow-hidden w-fit mx-auto md:mx-0">
                     <button id="view-month" class="px-4 py-2 text-sm font-semibold bg-indigo-600 text-white">Monat</button>
                     <button id="view-list" class="px-4 py-2 text-sm font-semibold bg-white text-gray-600">Liste</button>
                 </div>
-                <div id="month-nav" class="inline-flex items-center gap-2">
-                    <button id="month-prev" class="px-3 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50">&larr;</button>
-                    <span id="month-label" class="text-sm font-semibold text-gray-700 min-w-[170px] text-center"></span>
-                    <button id="month-next" class="px-3 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50">&rarr;</button>
+                <div id="month-nav" class="inline-flex items-center justify-center gap-2">
+                    <button id="month-prev" class="w-10 h-10 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50">&larr;</button>
+                    <span id="month-label" class="text-base font-bold text-gray-700 min-w-[140px] text-center"></span>
+                    <button id="month-next" class="w-10 h-10 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50">&rarr;</button>
                 </div>
             </div>
         </div>
