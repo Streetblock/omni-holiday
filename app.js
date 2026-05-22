@@ -5,7 +5,7 @@
 
     getHolidays() {
         const easter = UniversalHolidayLib.Utils.getWesternEaster(this.year);
-        const ungesPengsteDate = UniversalHolidayLib.Utils.addDays(easter, 49);
+        const ungesPengsteDate = UniversalHolidayLib.Utils.addDays(easter, 48);
         return [{
             name: 'Unges Pengste',
             date: ungesPengsteDate,
