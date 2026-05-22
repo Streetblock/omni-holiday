@@ -120,7 +120,22 @@
 
         <div id="next-holiday" class="mb-6"></div>
 
-        <div id="holidays-container" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
+        <div class="card p-4 mb-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div class="inline-flex rounded-lg border border-gray-200 overflow-hidden w-fit">
+                    <button id="view-month" class="px-4 py-2 text-sm font-semibold bg-indigo-600 text-white">Monat</button>
+                    <button id="view-list" class="px-4 py-2 text-sm font-semibold bg-white text-gray-600">Liste</button>
+                </div>
+                <div id="month-nav" class="inline-flex items-center gap-2">
+                    <button id="month-prev" class="px-3 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50">&larr;</button>
+                    <span id="month-label" class="text-sm font-semibold text-gray-700 min-w-[170px] text-center"></span>
+                    <button id="month-next" class="px-3 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50">&rarr;</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="holidays-container" class="grid grid-cols-1 gap-6"></div>
+        <div id="holidays-list" class="space-y-3 hidden"></div>
 
         <div id="empty-state" class="hidden text-center py-16 bg-white rounded-2xl shadow-sm border border-gray-100 fade-in">
             <div class="inline-block p-4 rounded-full bg-gray-50 mb-3">
@@ -131,6 +146,16 @@
         </div>
 
         <div id="footnotes" class="mt-8 p-6 bg-blue-50/50 rounded-xl border border-blue-100/50 hidden text-sm text-gray-600 fade-in"></div>
+    </div>
+
+    <div id="day-modal" class="fixed inset-0 z-50 bg-black/40 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-5">
+            <div class="flex items-start justify-between gap-3 mb-3">
+                <h3 id="day-modal-title" class="text-lg font-bold text-gray-900"></h3>
+                <button id="day-modal-close" class="text-gray-500 hover:text-gray-700 text-xl leading-none">&times;</button>
+            </div>
+            <div id="day-modal-content" class="space-y-2"></div>
+        </div>
     </div>
 
         <script type="module" src="libs/bootstrap.js"></script>
