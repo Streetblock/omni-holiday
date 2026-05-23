@@ -51,6 +51,37 @@ npm link
 npm link chronos-bridge
 ```
 
+## Eigene Feiertage hinzufügen
+
+Du kannst eigene Feiertage als kleinen Provider ergänzen.  
+Wichtig: Jeder Eintrag braucht mindestens `name`, `date` und `category`.
+
+Beispiel mit **Unges Pengste** (Samstag vor Pfingstsonntag):
+
+```js
+class KorschenbroichProvider {
+  constructor(year) {
+    this.year = year;
+  }
+
+  getHolidays() {
+    const easter = UniversalHolidayLib.Utils.getWesternEaster(this.year);
+    const ungesPengsteDate = UniversalHolidayLib.Utils.addDays(easter, 48);
+
+    return [{
+      name: 'Unges Pengste',
+      date: ungesPengsteDate,
+      category: 'Lokal (Korschenbroich)',
+      isLegal: false,
+      isSilent: false,
+      description: 'Traditionelles Schützenfest in Korschenbroich'
+    }];
+  }
+}
+```
+
+Danach den Provider in deiner UI-Logik zu den angezeigten Feiertagen hinzufügen.
+
 ## License
 
 MIT
