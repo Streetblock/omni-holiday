@@ -1,0 +1,9 @@
+{
+  "name": "omni-holiday",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "sync:chronos": "node scripts/sync-chronos.mjs"
+  }
+}

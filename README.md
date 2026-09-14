@@ -85,3 +85,9 @@ Danach den Provider in deiner UI-Logik zu den angezeigten Feiertagen hinzufügen
 ## License
 
 MIT
+
+## Testing and refreshing the embedded engine
+
+Run `npm test`. With the ChronosBridge checkout beside this repository, run `npm run sync:chronos` to copy its modular source into the static Pages bundle. An alternative source directory can be passed with `npm run sync:chronos -- /path/to/chronos-bridge/src`. Commit the refreshed source together with the domain change when preparing a release. `npm link` alone does not change the source served by Pages.
+
+Islamic events use the tabular civil model (`calendarModel: "islamic-civil"`); local announcements may differ. `Islamic.findDatesInGregorianYear(year, month, day)` returns all matching dates, including two occurrences when applicable. The singular method still returns the first date or null. Jewish events contain `startsPreviousEvening`; `date` remains the civil day. Minor Jewish fasts start at dawn. No location-dependent sunrise or sunset times are calculated.

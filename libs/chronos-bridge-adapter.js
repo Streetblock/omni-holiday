@@ -1,4 +1,4 @@
-﻿import { hebrewToGregorian, islamicToGregorian, persianToGregorian } from './chronos-bridge/src/index.js';
+import { hebrewToGregorian, isHebrewLeapYear, islamicToGregorian, persianToGregorian, convert } from './chronos-bridge/src/index.js';
 
 function addDays(date, days) {
   const result = new Date(date);
@@ -25,7 +25,8 @@ function getWesternEaster(year) {
   const N = (4 + k - q) % 7;
   const d = (19 * a + M) % 30;
   const e = (2 * b + 4 * c + 6 * d + N) % 7;
-  const day = 22 + d + e;
+  let day = 22 + d + e;
+  if ((d === 29 && e === 6) || (d === 28 && e === 6 && a > 10)) day -= 7;
   return day > 31 ? new Date(Date.UTC(year, 3, day - 31)) : new Date(Date.UTC(year, 2, day));
 }
 
@@ -35,23 +36,27 @@ function getOrthodoxEaster(year) {
   const c = year % 19;
   const d = (19 * c + 15) % 30;
   const e = (2 * a + 4 * b - d + 34) % 7;
-  const dayOfMonth = d + e + 113;
+  const dayOfMonth = d + e + 114;
   const month = Math.floor(dayOfMonth / 31);
   const day = (dayOfMonth % 31) + 1;
-  const orthodoxEasterJulian = new Date(Date.UTC(year, month - 1, day));
-  orthodoxEasterJulian.setUTCDate(orthodoxEasterJulian.getUTCDate() + 13);
-  return orthodoxEasterJulian;
+  const parts = convert('julian', 'gregorian', { year, month, day });
+  return new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
 }
 
-function findIslamicDateInGregorianYear(gYear, iMonth, iDay) {
-  let hYear = Math.round((gYear - 622) * 1.0307);
-  for (let i = -1; i <= 2; i++) {
-    const parts = islamicToGregorian({ year: hYear + i, month: iMonth, day: iDay });
-    if (parts.year === gYear) {
-      return new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
-    }
+function findIslamicDatesInGregorianYear(gYear, iMonth, iDay) {
+  const first = convert('gregorian', 'islamic', { year: gYear, month: 1, day: 1 }).year;
+  const last = convert('gregorian', 'islamic', { year: gYear, month: 12, day: 31 }).year;
+  const dates = [];
+  for (let year = first; year <= last; year++) {
+    const parts = islamicToGregorian({ year, month: iMonth, day: iDay });
+    if (parts.year === gYear) dates.push(new Date(Date.UTC(parts.year, parts.month - 1, parts.day)));
   }
-  return null;
+  return dates;
+}
+
+// Keep the existing singular API for callers that intentionally want the first date.
+function findIslamicDateInGregorianYear(...args) {
+  return findIslamicDatesInGregorianYear(...args)[0] || null;
 }
 
 function findPersianDateInGregorianYear(gYear, pMonth, pDay) {
@@ -73,6 +78,7 @@ window.ChronosBridge = {
     getOrthodoxEaster
   },
   Hebrew: {
+    isLeapYear: isHebrewLeapYear,
     convertToGregorian(hYear, hMonth, hDay) {
       const parts = hebrewToGregorian({ year: hYear, month: hMonth, day: hDay });
       return new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
@@ -83,7 +89,8 @@ window.ChronosBridge = {
       const parts = islamicToGregorian({ year: iYear, month: iMonth, day: iDay });
       return new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
     },
-    findDateInGregorianYear: findIslamicDateInGregorianYear
+    findDateInGregorianYear: findIslamicDateInGregorianYear,
+    findDatesInGregorianYear: findIslamicDatesInGregorianYear
   },
   Persian: {
     convertToGregorian(pYear, pMonth, pDay) {

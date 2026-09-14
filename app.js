@@ -1,4 +1,4 @@
-﻿class KorschenbroichProvider {
+class KorschenbroichProvider {
     constructor(year) {
         this.year = year;
     }
@@ -113,19 +113,18 @@ class HolidayCalendar {
             this.renderViewMode();
         });
 
-        this.monthPrevBtn.addEventListener('click', () => {
-            this.currentMonthIndex = (this.currentMonthIndex + 11) % 12;
-            this.renderCalendarOnly();
-        });
+        this.monthPrevBtn.addEventListener('click', () => this.moveMonth(-1));
+        this.monthNextBtn.addEventListener('click', () => this.moveMonth(1));
 
-        this.monthNextBtn.addEventListener('click', () => {
-            this.currentMonthIndex = (this.currentMonthIndex + 1) % 12;
-            this.renderCalendarOnly();
+        this.dayModal.addEventListener('close', () => {
+            if (this.modalTrigger && this.modalTrigger.isConnected) this.modalTrigger.focus();
         });
-
         this.dayModalClose.addEventListener('click', () => this.closeDayModal());
         this.dayModal.addEventListener('click', (e) => {
-            if (e.target === this.dayModal) this.closeDayModal();
+            if (e.target === this.dayModal) {
+                const bounds = this.dayModal.getBoundingClientRect();
+                if (e.clientX < bounds.left || e.clientX > bounds.right || e.clientY < bounds.top || e.clientY > bounds.bottom) this.closeDayModal();
+            }
         });
 
         if (this.mobileFilterToggle) {
@@ -136,9 +135,40 @@ class HolidayCalendar {
         }
     }
 
+    moveMonth(offset) {
+        const month = this.currentMonthIndex + offset;
+        const year = Number(this.yearSelect.value) + Math.floor(month / 12);
+        if (year < 1 || year > 9999) return;
+        this.currentMonthIndex = ((month % 12) + 12) % 12;
+        if (![...this.yearSelect.options].some(option => Number(option.value) === year)) {
+            const option = document.createElement('option');
+            option.value = String(year);
+            option.textContent = String(year);
+            const next = [...this.yearSelect.options].find(item => Number(item.value) > year);
+            this.yearSelect.add(option, next || null);
+        }
+        this.yearSelect.value = String(year);
+        this.render();
+    }
+
+    formatDate(date) {
+        return date.toLocaleDateString('de-DE', { timeZone: 'UTC' });
+    }
+
+    getTimingNote(holiday) {
+        if (holiday.startsPreviousEvening) {
+            const eve = UniversalHolidayLib.Utils.addDays(holiday.date, -1);
+            return 'Beginn: ' + this.formatDate(eve) + ' abends; angezeigt ist der folgende Kalendertag.';
+        }
+        if (holiday.category === 'Jüdisch' && holiday.isFasting) return 'Fasten von Tagesanbruch bis zum Abend.';
+        if (holiday.calendarModel === 'islamic-civil') return 'Tabellarisch berechnet; örtliche Festlegung kann abweichen.';
+        return '';
+    }
+
     updateMobileFilterState() {
         if (!this.filterPanel || !this.mobileFilterToggle) return;
         const isDesktop = window.matchMedia('(min-width: 768px)').matches;
+        this.mobileFilterToggle.setAttribute('aria-expanded', String(isDesktop || this.mobileFiltersOpen));
 
         if (isDesktop) {
             this.filterPanel.classList.remove('hidden');
@@ -167,7 +197,7 @@ class HolidayCalendar {
                 let categoryActive = false;
                 if (this.filterLegal.checked && isLegalOrTrading) categoryActive = true;
 
-                const isGeneralChristian = ['karfreitag', 'ostersonntag', 'ostermontag', 'christi_himmelfahrt', 'pfingstsonntag', 'pfingstmontag', 'heiligabend', '1_weihnachtstag', '2_weihnachtstag', 'nikolaus'].includes(h.key);
+                const isGeneralChristian = ['aschermittwoch', 'karfreitag', 'ostersonntag', 'ostermontag', 'christi_himmelfahrt', 'pfingstsonntag', 'pfingstmontag', 'heiligabend', '1_weihnachtstag', '2_weihnachtstag', 'nikolaus'].includes(h.key);
                 const isCatholicSpecific = ['heilige_drei_koenige', 'fronleichnam', 'mariae_himmelfahrt', 'allerheiligen'].includes(h.key);
                 const isProtestantSpecific = ['reformationstag', 'buss_und_bettag', 'totensonntag'].includes(h.key);
 
@@ -296,7 +326,7 @@ class HolidayCalendar {
 
     renderNextHoliday(holidays, selectedYear) {
         const now = new Date();
-        const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+        const todayUtc = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
         const next = holidays.find((h) => h.date >= todayUtc);
 
         if (!next) {
@@ -314,15 +344,16 @@ class HolidayCalendar {
         this.nextHolidayContainer.innerHTML = `
             <div class="card p-5 border-l-4 ${theme.border} fade-in">
                 <p class="text-xs font-semibold uppercase tracking-wide ${theme.heading} mb-2">Nächster Feiertag</p>
-                <h3 class="text-lg font-bold text-gray-900">${next.date.toLocaleDateString('de-DE')} · ${names}</h3>
+                <h3 class="text-lg font-bold text-gray-900">${this.formatDate(next.date)} · ${names}</h3>
                 <p class="text-sm text-gray-500 mt-1">${sameDay.length > 1 ? `${sameDay.length} Feiertage am selben Tag` : '1 Feiertag'} · ${daysLabel}</p>
             </div>
         `;
     }
 
     openDayModal(dateKey, items) {
+        this.modalTrigger = document.activeElement;
         const d = items[0].date;
-        this.dayModalTitle.textContent = `${d.toLocaleDateString('de-DE')} · ${items.length} Feiertag${items.length > 1 ? 'e' : ''}`;
+        this.dayModalTitle.textContent = `${this.formatDate(d)} · ${items.length} Feiertag${items.length > 1 ? 'e' : ''}`;
         this.dayModalContent.innerHTML = items.map((h) => {
             const badge = h.scope || h.category || 'Feiertag';
             const tone = this.getHolidayTone(h);
@@ -333,17 +364,16 @@ class HolidayCalendar {
                         ${h.name}
                     </div>
                     <div class="text-xs text-gray-500 mt-1">${badge}${h.states ? ` · ${h.states}` : ''}</div>
+                    <p class="text-xs text-gray-600 mt-2">${this.getTimingNote(h)}</p>
                 </div>
             `;
         }).join('');
 
-        this.dayModal.classList.remove('hidden');
-        this.dayModal.classList.add('flex');
+        this.dayModal.showModal();
     }
 
     closeDayModal() {
-        this.dayModal.classList.add('hidden');
-        this.dayModal.classList.remove('flex');
+        this.dayModal.close();
     }
 
     renderMonthGrid(year, monthIndex, byDay) {
@@ -353,9 +383,9 @@ class HolidayCalendar {
         const daysInMonth = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
         const firstOffset = (first.getUTCDay() + 6) % 7;
         const now = new Date();
-        const todayYear = now.getUTCFullYear();
-        const todayMonth = now.getUTCMonth();
-        const todayDay = now.getUTCDate();
+        const todayYear = now.getFullYear();
+        const todayMonth = now.getMonth();
+        const todayDay = now.getDate();
 
         let cells = '';
         for (let i = 0; i < firstOffset; i++) {
@@ -433,9 +463,10 @@ class HolidayCalendar {
                     <div>
                         <h3 class="font-bold text-gray-800 text-lg leading-tight">${h.name}${footnote} ${fastingBadge}</h3>
                         <p class="text-sm text-gray-500 mt-1 font-medium">
-                            ${dayName}, ${h.date.toLocaleDateString('de-DE')}
+                            ${dayName}, ${this.formatDate(h.date)}
                             ${h.states ? `<span class="hidden sm:inline mx-1 text-gray-300">|</span> <span class="text-xs text-gray-400 font-normal">${h.states}</span>` : ''}
                         </p>
+                        <p class="text-xs text-gray-600 mt-1">${this.getTimingNote(h)}</p>
                     </div>
                 </div>
                 <div class="mt-3 sm:mt-0 sm:ml-4 flex-shrink-0 self-end sm:self-center">
@@ -536,6 +567,7 @@ class HolidayCalendar {
         if (filteredHolidays.length === 0) {
             this.emptyState.classList.remove('hidden');
             this.footnotesContainer.classList.add('hidden');
+            this.renderMonthGrid(year, this.currentMonthIndex, new Map());
             this.renderViewMode();
             return;
         }

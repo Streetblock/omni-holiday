@@ -1,4 +1,4 @@
-﻿/**
+/**
  * OmniHoliday Domain
  * Feiertagsregeln, Provider und gesetzliche Einordnung.
  */
@@ -199,23 +199,22 @@ class BaseProvider { constructor(year) { this.year = year; } getHolidays() { ret
                 { name: 'Tisha B\'Av (Fasten)', month: 5, day: 9, key: 'tisha_b_av', isFasting: true, fastingLevel: 1 },
             ];
 
-            return configs.map(c => {
-                let hYear = this.year + 3760;
-                let date = HebrewCalendarSystem.convertToGregorian(hYear, c.month, c.day);
-                // Korrektur, falls das hebräische Datum in ein anderes gregorianisches Jahr fällt
-                if (date.getUTCFullYear() < this.year || (date.getUTCFullYear() === this.year && date.getUTCMonth() > 8 && c.month < 7)) {
-                    hYear++; date = HebrewCalendarSystem.convertToGregorian(hYear, c.month, c.day);
-                } else if (date.getUTCFullYear() > this.year && c.month > 6) {
-                    hYear--; date = HebrewCalendarSystem.convertToGregorian(hYear, c.month, c.day);
+            return configs.flatMap(c => {
+                const holidays = [];
+                for (let hYear = this.year + 3760; hYear <= this.year + 3761; hYear++) {
+                    const month = c.key === 'fasten_esther' && HebrewCalendarSystem.isLeapYear(hYear) ? 13 : c.month;
+                    let date = HebrewCalendarSystem.convertToGregorian(hYear, month, c.day);
+                    if (['tisha_b_av', '17_tammuz', 'fasten_gedalja', 'fasten_esther'].includes(c.key) && date.getUTCDay() === 6) {
+                        date = CalendarUtils.addDays(date, c.key === 'fasten_esther' ? -2 : 1);
+                    }
+                    if (date.getUTCFullYear() !== this.year) continue;
+                    holidays.push({
+                        name: c.name, date, key: c.key, category: 'Jüdisch',
+                        isFasting: !!c.isFasting, fastingLevel: c.fastingLevel || 0,
+                        startsPreviousEvening: !(c.isFasting && c.fastingLevel === 2)
+                    });
                 }
-                // Verschiebung von Fastentagen, wenn sie auf Sabbat fallen (Ausnahme Jom Kippur)
-                if (['tisha_b_av', '17_tammuz', 'fasten_gedalja', 'fasten_esther'].includes(c.key) && date.getUTCDay() === 6) {
-                     // Esther wird vorverlegt, andere nach hinten (vereinfacht, hier meist +1, Esther müsste eigentlich -2 wenn Sabbat)
-                     // Um die Lib einfach zu halten, lassen wir die simple Verschiebung für Minor Fasts
-                     date = CalendarUtils.addDays(date, 1); 
-                }
-
-                return { name: c.name, date: date, key: c.key, category: 'Jüdisch', isFasting: !!c.isFasting, fastingLevel: c.fastingLevel || 0 };
+                return holidays;
             });
         }
     }
@@ -231,8 +230,8 @@ class BaseProvider { constructor(year) { this.year = year; } getHolidays() { ret
             ];
             const holidays = [];
             configs.forEach(c => {
-                const date = IslamicCalendarSystem.findDateInGregorianYear(this.year, c.month, c.day);
-                if (date) holidays.push({ name: c.name, date: date, key: c.key, category: 'Islamisch', isFasting: c.isFasting, fastingLevel: c.fastingLevel || 0 });
+                const dates = IslamicCalendarSystem.findDatesInGregorianYear(this.year, c.month, c.day);
+                dates.forEach(date => holidays.push({ name: c.name, date, key: c.key, category: 'Islamisch', isFasting: c.isFasting, fastingLevel: c.fastingLevel || 0, calendarModel: 'islamic-civil' }));
             });
             return holidays;
         }
