@@ -197,7 +197,11 @@ class HolidayCalendar {
                 let categoryActive = false;
                 if (this.filterLegal.checked && isLegalOrTrading) categoryActive = true;
 
-                const isGeneralChristian = ['aschermittwoch', 'karfreitag', 'ostersonntag', 'ostermontag', 'christi_himmelfahrt', 'pfingstsonntag', 'pfingstmontag', 'heiligabend', '1_weihnachtstag', '2_weihnachtstag', 'nikolaus'].includes(h.key);
+                const isGeneralChristian = [
+                    'aschermittwoch', 'karfreitag', 'ostersonntag', 'ostermontag', 'christi_himmelfahrt',
+                    'pfingstsonntag', 'pfingstmontag', 'advent_1', 'advent_2', 'advent_3', 'advent_4',
+                    'nikolaus', 'heiligabend', '1_weihnachtstag', '2_weihnachtstag'
+                ].includes(h.key);
                 const isCatholicSpecific = ['heilige_drei_koenige', 'fronleichnam', 'mariae_himmelfahrt', 'allerheiligen'].includes(h.key);
                 const isProtestantSpecific = ['reformationstag', 'buss_und_bettag', 'totensonntag'].includes(h.key);
 
@@ -330,7 +334,7 @@ class HolidayCalendar {
         const next = holidays.find((h) => h.date >= todayUtc);
 
         if (!next) {
-            this.nextHolidayContainer.innerHTML = `<div class="card p-4 border border-gray-200"><p class="text-sm text-gray-500">Kein zukünftiger Feiertag mehr im Jahr ${selectedYear} für die aktuelle Auswahl.</p></div>`;
+            this.nextHolidayContainer.innerHTML = `<div class="card p-4 border border-gray-200"><p class="text-sm text-gray-500">Kein weiterer Termin im Jahr ${selectedYear} für die aktuelle Auswahl.</p></div>`;
             return;
         }
 
@@ -343,9 +347,9 @@ class HolidayCalendar {
 
         this.nextHolidayContainer.innerHTML = `
             <div class="card p-5 border-l-4 ${theme.border} fade-in">
-                <p class="text-xs font-semibold uppercase tracking-wide ${theme.heading} mb-2">Nächster Feiertag</p>
+                <p class="text-xs font-semibold uppercase tracking-wide ${theme.heading} mb-2">Nächster Termin</p>
                 <h3 class="text-lg font-bold text-gray-900">${this.formatDate(next.date)} · ${names}</h3>
-                <p class="text-sm text-gray-500 mt-1">${sameDay.length > 1 ? `${sameDay.length} Feiertage am selben Tag` : '1 Feiertag'} · ${daysLabel}</p>
+                <p class="text-sm text-gray-500 mt-1">${sameDay.length > 1 ? `${sameDay.length} Einträge am selben Tag · ` : ''}${daysLabel}</p>
             </div>
         `;
     }
@@ -353,7 +357,7 @@ class HolidayCalendar {
     openDayModal(dateKey, items) {
         this.modalTrigger = document.activeElement;
         const d = items[0].date;
-        this.dayModalTitle.textContent = `${this.formatDate(d)} · ${items.length} Feiertag${items.length > 1 ? 'e' : ''}`;
+        this.dayModalTitle.textContent = `${this.formatDate(d)} · ${items.length} ${items.length === 1 ? 'Eintrag' : 'Einträge'}`;
         this.dayModalContent.innerHTML = items.map((h) => {
             const badge = h.scope || h.category || 'Feiertag';
             const tone = this.getHolidayTone(h);

@@ -39,6 +39,7 @@ const GERMAN_LEGAL_CONFIG = {
         'pfingstmontag': { isLegal: true, scope: 'Bundesweit', isSilent: false, isTradingHoliday: true },
         '1_weihnachtstag': { isLegal: true, scope: 'Bundesweit', isSilent: false, isTradingHoliday: true },
         '2_weihnachtstag': { isLegal: true, scope: 'Bundesweit', isSilent: false, isTradingHoliday: true },
+        'nikolaus': { isLegal: false, scope: 'Kirchlicher Gedenktag', isSilent: false, isTradingHoliday: false },
 
         'ostersonntag': { isLegal: true, scope: 'Regional (BB)', states: 'BB', isSilent: true, isTradingHoliday: false },
         'pfingstsonntag': { isLegal: true, scope: 'Regional (BB)', states: 'BB', isSilent: true, isTradingHoliday: false },
@@ -103,6 +104,14 @@ class BaseProvider { constructor(year) { this.year = year; } getHolidays() { ret
     class ChristianGeneralProvider extends BaseProvider {
         getHolidays() {
             const easter = CalendarUtils.getWesternEaster(this.year);
+            const christmasEve = new Date(Date.UTC(this.year, 11, 24));
+            const fourthAdvent = CalendarUtils.addDays(christmasEve, -christmasEve.getUTCDay());
+            const adventSundays = [1, 2, 3, 4].map(number => ({
+                name: `${number}. Advent`,
+                date: CalendarUtils.addDays(fourthAdvent, (number - 4) * 7),
+                key: `advent_${number}`,
+                category: 'Christlich',
+            }));
             return [
                 { name: 'Aschermittwoch', date: CalendarUtils.addDays(easter, -46), key: 'aschermittwoch', category: 'Christlich', isFasting: true, fastingLevel: 2 },
                 { name: 'Karfreitag', date: CalendarUtils.addDays(easter, -2), key: 'karfreitag', category: 'Christlich', isFasting: true, fastingLevel: 1 },
@@ -111,9 +120,10 @@ class BaseProvider { constructor(year) { this.year = year; } getHolidays() { ret
                 { name: 'Christi Himmelfahrt', date: CalendarUtils.addDays(easter, 39), key: 'christi_himmelfahrt', category: 'Christlich' },
                 { name: 'Pfingstsonntag', date: CalendarUtils.addDays(easter, 49), key: 'pfingstsonntag', category: 'Christlich' },
                 { name: 'Pfingstmontag', date: CalendarUtils.addDays(easter, 50), key: 'pfingstmontag', category: 'Christlich' },
-                { name: 'Heiligabend', date: new Date(Date.UTC(this.year, 11, 24)), key: 'heiligabend', category: 'Christlich' },
+                { name: 'Heiligabend', date: christmasEve, key: 'heiligabend', category: 'Christlich' },
                 { name: '1. Weihnachtstag', date: new Date(Date.UTC(this.year, 11, 25)), key: '1_weihnachtstag', category: 'Christlich' },
                 { name: '2. Weihnachtstag', date: new Date(Date.UTC(this.year, 11, 26)), key: '2_weihnachtstag', category: 'Christlich' },
+                ...adventSundays,
             ];
         }
     }

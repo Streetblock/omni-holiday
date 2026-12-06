@@ -53,6 +53,19 @@ test('Easter exception years and dependent holidays are corrected', () => {
   assert.equal(iso(lib.Utils.getOrthodoxEaster(2100)), '2100-05-02');
 });
 
+test('Advent includes the four Sundays before Christmas Day', () => {
+  for (const [year, dates] of [
+    [2022, ['11-27', '12-04', '12-11', '12-18']],
+    [2023, ['12-03', '12-10', '12-17', '12-24']],
+    [2026, ['11-29', '12-06', '12-13', '12-20']],
+  ]) {
+    const adventSundays = lib.getHolidays(year).filter(h => h.key.startsWith('advent_'));
+    assert.deepEqual(adventSundays.map(h => iso(h.date)), dates.map(date => `${year}-${date}`));
+    assert.ok(adventSundays.every(h => h.category === 'Christlich' && !h.isLegal && !h.isTradingHoliday));
+    assert.deepEqual(holidays(year, 'nikolaus').map(h => iso(h.date)), [`${year}-12-06`]);
+  }
+});
+
 function createUi() {
   const context={Date,Map,Set,document:{addEventListener(){},createElement(){return {}}},window:{},UniversalHolidayLib:lib};
   vm.createContext(context);
@@ -61,6 +74,20 @@ function createUi() {
   for(const name of ['filterLegal','filterCath','filterProt','filterOrth','filterJew','filterIslam','filterIranian','filterCult','filterMinorFasting']) ui[name]={checked:false};
   return ui;
 }
+
+test('Both church filters keep Advent and Nikolaus visible together on December 6', () => {
+  const ui = createUi();
+  for (const filter of ['filterCath', 'filterProt']) {
+    ui[filter].checked = true;
+    const filtered = ui.getFilteredHolidays(2026);
+    assert.equal(filtered.filter(h => h.key.startsWith('advent_')).length, 4);
+    assert.deepEqual(Array.from(ui.groupByDay(filtered).get('2026-12-06'), h => h.name), ['2. Advent', 'Nikolaus']);
+    ui[filter].checked = false;
+  }
+
+  ui.filterLegal.checked = true;
+  assert.ok(!ui.getFilteredHolidays(2026).some(h => h.key === 'nikolaus' || h.key.startsWith('advent_')));
+});
 
 test('Ash Wednesday is reachable through Christian filters and respects the minor-fast switch', () => {
   const ui=createUi();
